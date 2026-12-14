@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class InterventionController extends Controller
@@ -219,13 +220,24 @@ class InterventionController extends Controller
         $intervention = Intervention::create($data);
 
         $tempMediaId = session('intervention_temp_media_id');
+        Log::info('[MediaDiag] store: reparent start', [
+            'intervention_id' => $intervention->id,
+            'temp_media_id_in_session' => $tempMediaId,
+            'temp_rows_found' => $tempMediaId
+                ? Media::where('mediable_type', 'TempMedia')->where('mediable_id', $tempMediaId)->count()
+                : 0,
+        ]);
         if ($tempMediaId) {
-            Media::where('mediable_type', 'TempMedia')
+            $updated = Media::where('mediable_type', 'TempMedia')
                 ->where('mediable_id', $tempMediaId)
                 ->update([
                     'mediable_type' => 'App\\Models\\Intervention',
                     'mediable_id' => $intervention->id,
                 ]);
+            Log::info('[MediaDiag] store: reparent done', [
+                'intervention_id' => $intervention->id,
+                'rows_updated' => $updated,
+            ]);
             session()->forget('intervention_temp_media_id');
         }
 
