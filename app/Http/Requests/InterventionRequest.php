@@ -31,6 +31,8 @@ class InterventionRequest extends FormRequest
             'status' => 'nullable|in:open,planned,in_progress,completed,cancelled',
             'priority' => 'nullable|in:low,medium,high,fixed_date',
             'notes' => 'nullable|string',
+            'attachments' => 'nullable|array',
+            'attachments.*' => 'file|mimes:pdf,jpg,jpeg,png,gif,zip|max:10240',
         ];
     }
 
@@ -92,6 +94,9 @@ class InterventionRequest extends FormRequest
             'estimated_duration_minutes.min' => 'La durata deve essere almeno 1 minuto.',
             'status.in' => 'Lo stato selezionato non è valido.',
             'priority.in' => 'La priorità selezionata non è valida.',
+            'attachments.*.file' => "L'allegato non è un file valido.",
+            'attachments.*.mimes' => 'Sono accettati solo PDF, immagini (JPG, PNG, GIF) e ZIP.',
+            'attachments.*.max' => 'Ogni allegato non può superare i 10MB.',
         ];
     }
 }

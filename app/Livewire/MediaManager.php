@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Models\Media;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -38,19 +37,10 @@ class MediaManager extends Component
 
     public function updatedFiles()
     {
-        Log::info('[MediaDiag] updatedFiles hit', [
-            'mediableType' => $this->mediableType,
-            'mediableId' => $this->mediableId,
-            'files_count' => is_array($this->files) ? count($this->files) : 0,
-            'files_names' => collect($this->files ?? [])->map(fn ($f) => is_object($f) && method_exists($f, 'getClientOriginalName') ? $f->getClientOriginalName() : 'n/a')->all(),
-        ]);
-
         // Auto-upload: se l'utente seleziona file e poi clicca "Salva" del form
         // padre senza passare da un bottone intermedio, i file vanno comunque
-        // persistiti subito come Media. Altrimenti il controller @store non
-        // trova nulla da ri-parentizzare e la foto viene silenziosamente persa.
+        // persistiti subito come Media.
         if (empty($this->files)) {
-            Log::warning('[MediaDiag] updatedFiles: files empty, early return');
             return;
         }
 
@@ -66,35 +56,21 @@ class MediaManager extends Component
 
     public function uploadFiles()
     {
-        Log::info('[MediaDiag] uploadFiles start', [
-            'mediableType' => $this->mediableType,
-            'mediableId' => $this->mediableId,
+        $this->validate([
+            'files.*' => 'required|file|mimes:pdf,jpg,jpeg,png,gif,zip|max:10240',
+        ], [
+            'files.*.required' => 'Seleziona almeno un file',
+            'files.*.file' => 'Il file non è valido',
+            'files.*.mimes' => 'Sono accettati solo file PDF, immagini (JPG, PNG, GIF) e ZIP',
+            'files.*.max' => 'Il file non può superare i 10MB',
         ]);
-
-        try {
-            $this->validate([
-                'files.*' => 'required|file|mimes:pdf,jpg,jpeg,png,gif,zip|max:10240',
-            ], [
-                'files.*.required' => 'Seleziona almeno un file',
-                'files.*.file' => 'Il file non è valido',
-                'files.*.mimes' => 'Sono accettati solo file PDF, immagini (JPG, PNG, GIF) e ZIP',
-                'files.*.max' => 'Il file non può superare i 10MB',
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            Log::warning('[MediaDiag] uploadFiles validation failed', [
-                'errors' => $e->errors(),
-                'files_mime' => collect($this->files ?? [])->map(fn ($f) => is_object($f) && method_exists($f, 'getMimeType') ? $f->getMimeType() : 'n/a')->all(),
-                'files_size' => collect($this->files ?? [])->map(fn ($f) => is_object($f) && method_exists($f, 'getSize') ? $f->getSize() : 'n/a')->all(),
-            ]);
-            throw $e;
-        }
 
         foreach ($this->files as $file) {
             $fileName = $file->getClientOriginalName();
             $filePath = $file->store('media', 'public');
 
             // Supporta sia mediable reali che temporanei (TempMedia)
-            $media = Media::create([
+            Media::create([
                 'mediable_type' => $this->mediableType,
                 'mediable_id' => $this->mediableId,
                 'file_name' => $fileName,
@@ -102,14 +78,6 @@ class MediaManager extends Component
                 'file_type' => $file->getMimeType(),
                 'file_size' => $file->getSize(),
                 'description' => $this->description,
-            ]);
-
-            Log::info('[MediaDiag] Media persisted', [
-                'media_id' => $media->id,
-                'mediable_type' => $media->mediable_type,
-                'mediable_id' => $media->mediable_id,
-                'file_name' => $fileName,
-                'file_path' => $filePath,
             ]);
         }
 

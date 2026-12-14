@@ -31,7 +31,6 @@
                     departments: @json($departments->map(fn($d) => ['id' => $d->id, 'name' => $d->name, 'area_id' => $d->area_id])),
                     userDepartmentIds: userDepartmentIds,
                     submitting: false,
-                    mediaBusy: 0,
 
                     init() {
                         this.$watch('assignmentType', (val) => {
@@ -87,10 +86,8 @@
                 };
             }
         </script>
-        <form action="{{ route('interventions.store') }}" method="POST" x-data="interventionForm()"
-              @media-busy-start.window="mediaBusy++"
-              @media-busy-end.window="mediaBusy = Math.max(0, mediaBusy - 1)"
-              @submit="if (submitting || mediaBusy > 0) { $event.preventDefault(); return; } submitting = true">
+        <form action="{{ route('interventions.store') }}" method="POST" enctype="multipart/form-data" x-data="interventionForm()"
+              @submit="if (submitting) { $event.preventDefault(); return; } submitting = true">
             @csrf
 
             {{-- Tipo intervento --}}
@@ -350,10 +347,16 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label fw-semibold">
+                <label for="attachments" class="form-label fw-semibold">
                     <i class="bi bi-paperclip me-1"></i>Allegati (foto e documenti)
                 </label>
-                @livewire('media-manager', ['mediableType' => 'TempMedia', 'mediableId' => $tempMediaId])
+                <input type="file" id="attachments" name="attachments[]" multiple
+                       class="form-control @error('attachments.*') is-invalid @enderror"
+                       accept="image/*,application/pdf,.pdf,application/zip,.zip">
+                <div class="form-text">PDF, immagini (JPG, PNG, GIF) o ZIP. Max 10MB per file.</div>
+                @error('attachments.*')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
             </div>
 
             @if(in_array($userRole, ['operator', 'manutentore']))
@@ -378,12 +381,9 @@
             @endif
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-light" :disabled="submitting || mediaBusy > 0">
-                    <template x-if="!submitting && mediaBusy === 0">
+                <button type="submit" class="btn btn-light" :disabled="submitting">
+                    <template x-if="!submitting">
                         <span><i class="bi bi-check-circle me-2"></i>Salva Ticket</span>
-                    </template>
-                    <template x-if="!submitting && mediaBusy > 0">
-                        <span><i class="bi bi-hourglass-split me-2"></i>Attendi caricamento foto…</span>
                     </template>
                     <template x-if="submitting">
                         <span><i class="bi bi-hourglass-split me-2"></i>Salvataggio…</span>
